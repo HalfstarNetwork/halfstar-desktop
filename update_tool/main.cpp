@@ -49,6 +49,7 @@ constexpr char ASSET_NAME[] = "halfstar-desktop-windows-arm64.zip";
 constexpr char ASSET_NAME[] = "halfstar-desktop-windows-x64.zip";
 #endif
 constexpr wchar_t APP_NAME[] = L"halfstar.exe";
+constexpr wchar_t UPDATER_NAME[] = L"halfstar-desktop.exe";
 constexpr wchar_t VERSION_FILE[] = L".halfstar-version";
 constexpr wchar_t APP_ID[] = L"fr.halfstar.desktop"; // identifiant de la fenêtre (build.mjs, --identifier)
 constexpr wchar_t SHORTCUT_NAME[] = L"Halfstar.lnk";
@@ -78,6 +79,37 @@ fs::path ExeDirectory()
         buffer.resize(buffer.size() * 2);
     }
     return fs::path(buffer).parent_path();
+}
+
+// Le dossier peut-il être modifié sans droits administrateur ? (pas C:\Program Files, par exemple)
+bool Writable(const fs::path& dir)
+{
+    const fs::path probe = dir / L".halfstar-write-test";
+    HANDLE h = CreateFileW(probe.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+        FILE_ATTRIBUTE_TEMPORARY | FILE_FLAG_DELETE_ON_CLOSE, nullptr);
+    if (h == INVALID_HANDLE_VALUE) return false;
+    CloseHandle(h);
+    return true;
+}
+
+// Dossier où vit l'application : à côté de ce programme s'il est modifiable ; sinon (placé dans C:\Program Files…),
+// %LOCALAPPDATA%\Programs\Halfstar, où ce programme est aussi copié (le raccourci du menu Démarrer mène à cette copie,
+// pour que les mises à jour suivantes se fassent sans droits administrateur).
+fs::path InstallRoot()
+{
+    const fs::path here = ExeDirectory();
+    if (Writable(here)) return here;
+    PWSTR base = nullptr;
+    if (FAILED(SHGetKnownFolderPath(FOLDERID_UserProgramFiles, KF_FLAG_CREATE, nullptr, &base)))
+        throw std::runtime_error("no user program folder");
+    const fs::path root = fs::path(base) / L"Halfstar";
+    CoTaskMemFree(base);
+    fs::create_directories(root);
+    std::wstring self(MAX_PATH, L'\0');
+    self.resize(GetModuleFileNameW(nullptr, self.data(), MAX_PATH));
+    std::error_code ec;
+    fs::copy_file(self, root / UPDATER_NAME, fs::copy_options::update_existing, ec);
+    return root;
 }
 
 // ============================================================
@@ -367,8 +399,14 @@ void EnsureShortcut(const fs::path& root)
     const fs::path link = fs::path(programs) / SHORTCUT_NAME;
     CoTaskMemFree(programs);
 
-    wchar_t self[MAX_PATH];
-    GetModuleFileNameW(nullptr, self, MAX_PATH);
+    // l'updater du dossier d'installation (ce programme, ou sa copie dans %LOCALAPPDATA%\Programs\Halfstar)
+    std::wstring updater = (root / UPDATER_NAME).wstring();
+    if (!fs::exists(updater))
+    {
+        updater.assign(MAX_PATH, L'\0');
+        updater.resize(GetModuleFileNameW(nullptr, updater.data(), MAX_PATH));
+    }
+    const wchar_t* self = updater.c_str();
 
     IShellLinkW* shell = nullptr;
     if (FAILED(CoCreateInstance(CLSID_ShellLink, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&shell)))) return;
@@ -551,8 +589,10 @@ std::string Update(const fs::path& root)
 
 int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int)
 {
-    const fs::path root = ExeDirectory();
     CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
+    fs::path root;
+    try { root = InstallRoot(); }
+    catch (const std::exception&) { root = ExeDirectory(); }
     INITCOMMONCONTROLSEX icc{ sizeof(icc), ICC_PROGRESS_CLASS };
     InitCommonControlsEx(&icc);
 
@@ -575,8 +615,8 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR args, int)
     const fs::path app = root / APP_NAME;
     if (!fs::exists(app))
     {
-        const std::wstring text = L"Halfstar n'a pas pu être téléchargé. Vérifiez la connexion à Internet, puis relancez "
-            L"halfstar-desktop.exe.\n\nHalfstar could not be downloaded. Check your Internet connection and try again.\n\n"
+        const std::wstring text = L"Halfstar n'a pas pu être installé. Vérifiez la connexion à Internet, puis relancez "
+            L"halfstar-desktop.exe.\n\nHalfstar could not be installed. Check your Internet connection and try again.\n\n"
             + Widen(error);
         MessageBoxW(nullptr, text.c_str(), L"Halfstar", MB_ICONERROR | MB_OK);
         CoUninitialize();
