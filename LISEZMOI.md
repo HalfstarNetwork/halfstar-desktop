@@ -102,8 +102,9 @@ numéro : 0.1 < 0.2 < 0.10 < 1.0) ; si elle est plus haute que celle installée 
 télécharge `halfstar-desktop-windows-x64.zip`, vérifie son
 empreinte SHA-256 (donnée par GitHub) et remplace `halfstar.exe` (une petite fenêtre de progression s'affiche pendant ce
 temps). Hors connexion, la version installée est lancée sans attendre (5 secondes au plus). Premier lancement : seul
-`halfstar-desktop.exe` est nécessaire, il télécharge le reste. Pas de droits administrateur : le dossier doit être
-modifiable par l'utilisateur (pas *Program Files*).
+`halfstar-desktop.exe` est nécessaire, il télécharge le reste. Pas de droits administrateur : si son dossier n'est pas
+modifiable (*Program Files*), Halfstar est installé dans `%LOCALAPPDATA%\Programs\Halfstar`, où l'updater se copie aussi
+(le raccourci du menu Démarrer mène à cette copie).
 
 Il crée aussi le raccourci **Halfstar** du menu Démarrer, qui le lance, avec l'identifiant de la fenêtre
 (`fr.halfstar.desktop`) : Windows y prend le nom et l'icône de Halfstar (barre des tâches, épingler, lecteur de son).
