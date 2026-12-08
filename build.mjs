@@ -89,6 +89,11 @@ function patchPake(rel, from, to, done = to) {
   if (!text.includes(from)) throw new Error(`Pake ${cli.version} : « ${from.trim().split('\n')[0]} » introuvable dans src-tauri/${rel}, à adapter dans build.mjs.`);
   writeFileSync(file, text.replace(from, to));
 }
+// Pake 3.21, Windows ARM64 : Tauri nomme l'installateur Halfstar_<version>_arm64_fr-FR.msi, mais Pake le cherche sous
+// …_aarch64_… (le nom de l'architecture sous Mac et Linux) et échoue après la construction
+patchPake('../dist/cli.js',
+  'const targetArch = this.getArchDisplayName(this.buildArch);\n        return `${name}_${this.options.appVersion}_${targetArch}_${language}`;',
+  "const targetArch = this.buildArch === 'arm64' ? 'arm64' : this.getArchDisplayName(this.buildArch);\n        return `${name}_${this.options.appVersion}_${targetArch}_${language}`;");
 // native/halfstar_desktop.rs : user agent fidèle à la version du moteur (Cloudflare Turnstile), et connexion Google /
 // Apple dans le navigateur du système (commande halfstar_oauth)
 const modRs = join(tauriDir, 'src', 'app', 'mod.rs');
