@@ -109,6 +109,11 @@ modifiable (*Program Files*), Halfstar est installé dans `%LOCALAPPDATA%\Progra
 Il crée aussi le raccourci **Halfstar** du menu Démarrer, qui le lance, avec l'identifiant de la fenêtre
 (`fr.halfstar.desktop`) : Windows y prend le nom et l'icône de Halfstar (barre des tâches, épingler, lecteur de son).
 
+Installateur : `update_tool/innosetup/compiler.iss` (Inno Setup 6) donne `halfstar-setup.exe`, aux couleurs de Halfstar
+(`innosetup/assets/`). Il installe l'updater pour l'utilisateur seul, sans droits administrateur, dans
+`%LOCALAPPDATA%\Programs\Halfstar` (le même dossier que ci-dessus), avec le raccourci du menu Démarrer ; l'updater
+télécharge l'application au premier lancement. La désinstallation retire aussi ce qu'il a téléchargé.
+
 Construire l'updater : `update_tool/build.bat` (CMake et Visual Studio Build Tools), qui donne
 `update_tool/build/Release/halfstar-desktop.exe`, autonome (rien à installer chez l'utilisateur).
 
