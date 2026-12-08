@@ -1,0 +1,83 @@
+/* Injecté par Pake dans l'application de bureau (voir LISEZMOI.md) : barre de titre, comportement d'application et
+   bandeau « Hors connexion » de desktop.js. html.hsd-app est posée par desktop.js. */
+
+/* ======================= barre de titre (fenêtre sans bordure Windows : --hide-window-decorations) =======================
+   Elle occupe le haut de la fenêtre, à la place de la barre d'état de l'application Android : la page réserve déjà cette
+   hauteur dans --sat (en-tête, colonne de gauche, fil, discussions, banderole, fenêtres…), il suffit de la régler ici. */
+html.hsd-app { --sat: 36px; }
+html.hsd-app.hsd-fs { --sat: 0px; }
+.hsd-tb { position: fixed; z-index: 100000; top: 0; left: 0; right: 0; height: 36px; display: flex; align-items: stretch;
+  background: var(--surface, #fff); color: var(--ink, #131318); border-bottom: 1px solid var(--rule, #e3e3ea);
+  font: 500 12px/1 Inter, system-ui, sans-serif; -webkit-user-select: none; user-select: none; cursor: default; }
+html.hsd-fs .hsd-tb { display: none; }
+html.feedmode .hsd-tb { background: #000; color: #fff; border-color: rgba(255, 255, 255, .08); }
+.hsd-tb button { flex: none; display: grid; place-items: center; margin: 0; padding: 0; border: 0; background: none; color: inherit;
+  font: inherit; cursor: default; outline: none; -webkit-user-drag: none; }
+.hsd-tb svg { display: block; pointer-events: none; }
+.hsd-tb-left { flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px 0 10px; }
+.hsd-tb-logo { width: 18px; height: 18px; margin-right: 8px; pointer-events: none; }
+.hsd-tb-nav { width: 30px; height: 26px; border-radius: 7px; transition: background .12s, opacity .12s; }
+.hsd-tb-nav:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
+.hsd-tb-nav:active:not(:disabled) { background: color-mix(in srgb, currentColor 16%, transparent); }
+.hsd-tb-nav:disabled { opacity: .3; }
+.hsd-tb-title { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px;
+  color: var(--mute, #686876); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html.feedmode .hsd-tb-title { color: rgba(255, 255, 255, .6); }
+.hsd-tb-title span { overflow: hidden; text-overflow: ellipsis; }
+.hsd-tb-win { flex: none; display: flex; }
+.hsd-tb-win button { width: 46px; height: 100%; transition: background .1s; }
+.hsd-tb-win button:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+.hsd-tb-win button:active { background: color-mix(in srgb, currentColor 18%, transparent); }
+.hsd-tb-win .hsd-close:hover { background: #e81123; color: #fff; }
+.hsd-tb-win .hsd-close:active { background: #f1707a; color: #fff; }
+/* la bande de déplacement de Pake (20 px, au-dessus de tout) masquerait les boutons : la barre la remplace */
+#pake-top-dom { display: none !important; }
+
+/* la page commence sous la barre (mêmes règles que html.native dans public/app.css) */
+html.hsd-app, html.hsd-app.feedmode { scroll-padding-top: calc(var(--hdr, 0px) + var(--sat)); }
+html.hsd-app body { padding-top: var(--sat); }
+html.hsd-app.has-banner body { padding-top: calc(var(--sat) + var(--bnh)); }
+html.hsd-app header.site { top: var(--sat); }
+html.hsd-app.has-banner header.site { top: calc(var(--sat) + var(--bnh)); }
+html.hsd-app .drawer, html.hsd-app .dmscreen, html.hsd-app .cmscreen { top: var(--sat); }
+html.hsd-app .drawer-overlay, html.hsd-app .sheet-wrap, html.hsd-app .csheet-wrap, html.hsd-app .gx.gx-full { top: var(--sat); }
+html.hsd-app .toast { top: calc(var(--sat) + 18px); }
+@media (max-width: 899px) {
+  html.hsd-app.feedmode .fcard { --fh: calc(100vh - var(--tabh) - var(--sab) - var(--sat)); --fh: calc(100dvh - var(--tabh) - var(--sab) - var(--sat)); }
+  html.hsd-app.feedmode .soundbtn { top: calc(var(--sat) + 60px); }
+}
+@media (min-width: 900px) {
+  html.hsd-app .tabbar { top: var(--sat); }
+  html.hsd-app.has-banner .tabbar { top: calc(var(--sat) + var(--bnh)); }
+  html.hsd-app.feedmode .fcard { --fh: calc(100vh - var(--sat)); --fh: calc(100dvh - var(--sat)); }
+  html.hsd-app.feedmode .soundbtn { top: calc(var(--sat) + 14px); }
+}
+/* l'en-tête ne se replie plus : dans une fenêtre, il reste sous la barre de titre */
+html.hsd-app.hdr-hide header.site { transform: none; }
+
+/* ======================= comportement d'application ======================= */
+/* pas de pied de page (liens légaux, réseaux, langue : la langue et le thème restent dans Paramètres) */
+html.hsd-app footer.site { display: none !important; }
+/* pas de sélection de texte, sauf dans les champs de saisie */
+html.hsd-app, html.hsd-app * { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+html.hsd-app input, html.hsd-app textarea, html.hsd-app select, html.hsd-app [contenteditable]:not([contenteditable="false"]),
+html.hsd-app [contenteditable]:not([contenteditable="false"]) * { -webkit-user-select: text; user-select: text; }
+/* pas de glisser-déposer des images et des liens (les éléments draggable="true" de la page gardent le leur) */
+html.hsd-app img, html.hsd-app a, html.hsd-app button, html.hsd-app svg { -webkit-user-drag: none; }
+html.hsd-app [draggable="true"] { -webkit-user-drag: element; }
+/* curseur flèche sur le texte, comme dans une application (liens et boutons gardent la main, champs le curseur texte) */
+html.hsd-app body { cursor: default; }
+/* pas de défilement horizontal de la fenêtre (les bandeaux qui défilent à l'intérieur de la page restent) : posé sur html,
+   il vaut pour la fenêtre elle-même, sans rien découper dans la page. Sur le body, « overflow-x: clip » coupait le cadre de
+   vérification Cloudflare (iframe d'un autre domaine, que le moteur découpe à part, décalé de la barre de titre). */
+html.hsd-app { overflow-x: hidden; }
+html.hsd-app { overscroll-behavior: none; }
+
+/* ======================= bandeau « Hors connexion » ======================= */
+.hsd-offbar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 9999; width: max-content; max-width: min(92vw, 680px);
+  padding: 9px 16px; border-radius: 999px; background: #15151d; color: #fff; font: 500 13px/1.35 Inter, system-ui, sans-serif;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .28); text-align: center; pointer-events: none; }
+.hsd-offbar b { font-weight: 700; }
+.hsd-offbar[hidden] { display: none; }
+/* fenêtre étroite : la barre d'onglets occupe le bas, le bandeau passe en haut, sous la barre de titre */
+@media (max-width: 899px) { .hsd-offbar { top: calc(var(--sat, 0px) + 12px); bottom: auto; border-radius: 14px; } }

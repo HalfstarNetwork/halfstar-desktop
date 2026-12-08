@@ -1,0 +1,17 @@
+{
+  "name": "halfstar-desktop",
+  "private": true,
+  "version": "1.1.0",
+  "type": "module",
+  "description": "Application de bureau de Halfstar (Pake) : le site est chargé tel quel, et reste utilisable hors connexion.",
+  "scripts": {
+    "build": "node build.mjs",
+    "debug": "node build.mjs --debug"
+  },
+  "devDependencies": {
+    "pake-cli": "^3.21.0"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

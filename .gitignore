@@ -1,0 +1,13 @@
+node_modules/
+# fichiers construits (npm run build, update_tool/build.bat, workflow)
+*.msi
+*.exe
+*.dmg
+*.deb
+*.AppImage
+*.rpm
+*.zip
+*.lnk
+dist/
+update_tool/build/
+.cargo-target/

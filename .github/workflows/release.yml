@@ -1,0 +1,150 @@
+# Construit l'application de bureau Halfstar pour chaque système et chaque architecture, puis publie la version.
+# Lancé par l'envoi d'une étiquette v<version> (release.bat), ou à la main (onglet Actions › Release › Run workflow :
+# construction seule, pour vérifier, sans publication ; les fichiers restent dans les « artifacts » du lancement).
+#
+# Fichiers publiés :
+#   Windows x64 / ARM64 : halfstar-desktop.exe et halfstar-desktop-arm64.exe (l'updater, à télécharger),
+#                         halfstar-desktop-windows-<arch>.zip (halfstar.exe, ce que l'updater installe),
+#                         Halfstar-windows-<arch>.msi (installateur classique)
+#   macOS (Intel et Apple Silicon) : Halfstar-macos-universal.dmg
+#   Linux x64 / ARM64 : Halfstar-linux-<arch>.deb et .AppImage
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            arch: x64
+            targets: x64
+            rust: x86_64-pc-windows-msvc
+            cmake: x64
+          - name: Windows ARM64
+            os: windows-latest
+            arch: arm64
+            targets: arm64
+            rust: aarch64-pc-windows-msvc
+            cmake: ARM64
+          - name: macOS
+            os: macos-latest
+            arch: universal
+            targets: universal
+            rust: aarch64-apple-darwin,x86_64-apple-darwin
+          - name: Linux x64
+            os: ubuntu-22.04
+            arch: x64
+            targets: deb,appimage
+          - name: Linux ARM64
+            os: ubuntu-22.04-arm
+            arch: arm64
+            targets: deb,appimage
+    runs-on: ${{ matrix.os }}
+    env:
+      # compilation Rust gardée d'un lancement à l'autre (actions/cache)
+      CARGO_TARGET_DIR: ${{ github.workspace }}/.cargo-target
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust }}
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            .cargo-target
+          key: cargo-${{ matrix.os }}-${{ matrix.arch }}-${{ hashFiles('package-lock.json', 'native/*.rs', 'build.mjs') }}
+          restore-keys: cargo-${{ matrix.os }}-${{ matrix.arch }}-
+
+      - name: Dépendances Linux (WebKitGTK)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev
+
+      - run: npm ci
+
+      - name: Application
+        run: npm run build
+        env:
+          HALFSTAR_TARGETS: ${{ matrix.targets }}
+
+      - name: Updater (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          cmake -S update_tool -B update_tool/build -A ${{ matrix.cmake }}
+          cmake --build update_tool/build --config Release
+
+      - name: Fichiers à publier
+        shell: bash
+        run: |
+          shopt -s nullglob nocaseglob
+          mkdir -p out
+          A=${{ matrix.arch }}
+          case "$RUNNER_OS" in
+            Windows)
+              mkdir -p zip && cp Halfstar.exe zip/halfstar.exe
+              (cd zip && 7z a -tzip "../out/halfstar-desktop-windows-$A.zip" halfstar.exe)
+              cp *.msi "out/Halfstar-windows-$A.msi"
+              if [ "$A" = x64 ]; then U=halfstar-desktop.exe; else U="halfstar-desktop-$A.exe"; fi
+              cp update_tool/build/Release/halfstar-desktop.exe "out/$U" ;;
+            macOS)
+              cp *.dmg "out/Halfstar-macos-$A.dmg" ;;
+            Linux)
+              cp *.deb "out/Halfstar-linux-$A.deb"
+              cp *.appimage "out/Halfstar-linux-$A.AppImage" ;;
+          esac
+          ls -la out
+          [ -n "$(ls out)" ]
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: halfstar-${{ runner.os }}-${{ matrix.arch }}
+          path: out/*
+          if-no-files-found: error
+
+  release:
+    name: Publication
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Version GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la out
+          gh release create "$GITHUB_REF_NAME" out/* --repo "$GITHUB_REPOSITORY" \
+            --title "Halfstar ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes-file - <<'EOF'
+          **Windows** : télécharger `halfstar-desktop.exe` (ou `halfstar-desktop-arm64.exe` sur un PC ARM), le placer dans un
+          dossier à soi et le lancer : il installe Halfstar à côté de lui et le tient à jour. L'installateur `.msi` reste
+          disponible.
+          **macOS** : `Halfstar-macos-universal.dmg` (Intel et Apple Silicon).
+          **Linux** : `.deb` ou `.AppImage`, selon l'architecture.
+          EOF
