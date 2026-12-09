@@ -1,6 +1,6 @@
 # Halfstar — application de bureau
 
-Application de bureau de [Halfstar](https://halfstar-app.com) pour Windows, macOS et Linux. Une fenêtre (Pake / Tauri) qui charge
+Application de bureau de [Halfstar](https://halfstar-app.com) pour Windows, macos et Linux. Une fenêtre (Pake / Tauri) qui charge
 le site, avec ce qu'un navigateur ne donne pas : barre de titre, lecture hors connexion, lecteur de Windows au nom de Halfstar,
 boutons du lecteur dans la barre des tâches, connexion Google dans le navigateur, mise à jour automatique.
 
